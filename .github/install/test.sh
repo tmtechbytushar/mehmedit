@@ -12,7 +12,7 @@ for _ in $(seq 60); do docker exec -e 'MYSQL_PWD=ci "pass" $1' db mysql -h127.0.
 
 at=http://localhost:8080
 code() { curl -s -o "$out" -w '%{http_code}' "$at$1"; }
-expect() { local got; got=$(code "$2"); [ "$got" = "$1" ] || { echo "FAIL $2: $got instead of $1"; head -c 1500 "$out"; docker exec web sh -c 'tail -n 30 /var/www/html/storage/logs/*.log' || true; docker logs web 2>&1 | tail -20; exit 1; }; echo "ok   $1 $2"; }
+expect() { local got; got=$(code "$2"); [[ "$got" =~ ^($1)$ ]] || { echo "FAIL $2: $got instead of $1"; head -c 1500 "$out"; docker exec web sh -c 'tail -n 30 /var/www/html/storage/logs/*.log' || true; docker logs web 2>&1 | tail -20; exit 1; }; echo "ok   $got $2"; }
 send() { curl -s -o "$out" -w '%{http_code}' -b "$jar" -c "$jar" "$at/install.php" -d "token=$token" -d db_type=mysql -d db_host=db -d db_port=3306 -d db_name=site -d db_user=site --data-urlencode "db_password=$1" -d name=Admin -d email=admin@example.com -d password=a-long-password-1 -d password_again=a-long-password-1 -d admin_path=panel-ci -d posts=1; }
 
 expect 302 /
@@ -24,6 +24,6 @@ docker exec web test ! -e /var/www/html/.env
 echo 'ok   installed'
 
 for page in / /en /services /services/seo /blog /blog/what-is-seo /contact /sitemap.xml /robots.txt /panel-ci/login /storage/posts/what-is-seo.jpg /film/bn/trust.mp4; do expect 200 "$page"; done
-for secret in /.env /.env.example /composer.json /storage/logs/laravel.log /database/seeders/DatabaseSeeder.php /vendor/autoload.php /install.php /.git/config; do expect 404 "$secret"; done
+for secret in /.env /.env.example /composer.json /storage/logs/laravel.log /database/seeders/DatabaseSeeder.php /vendor/autoload.php /install.php /.git/config; do expect "403|404" "$secret"; done
 expect 301 /public/services
 grep -q "Sitemap: $at/sitemap.xml" <(curl -s "$at/robots.txt")

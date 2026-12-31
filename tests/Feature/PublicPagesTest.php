@@ -17,6 +17,7 @@ use Database\Seeders\ServiceContentSeeder;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Sleep;
@@ -91,6 +92,14 @@ class PublicPagesTest extends TestCase
     public static function locales(): array
     {
         return [['bn'], ['en']];
+    }
+
+    /** With PHP's short_open_tag on, as on some hosting, such a view does not compile. */
+    public function test_no_view_holds_a_whole_xml_tag(): void
+    {
+        foreach (File::allFiles(resource_path('views')) as $view) {
+            $this->assertStringNotContainsString('<?xml', $view->getContents(), $view->getRelativePathname());
+        }
     }
 
     public function test_security_headers_are_present(): void
