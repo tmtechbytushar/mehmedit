@@ -1,0 +1,13 @@
+# For hosting where the whole project has to stand in public_html: only the public folder answers.
+# When the web root is the public folder itself (better), this file does nothing.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    RewriteCond %{THE_REQUEST} \s/+public(/|\s) [NC]
+    RewriteRule ^public/?(.*)$ /$1 [L,R=301]
+
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+<IfModule !mod_rewrite.c>
+    Require all denied
+</IfModule>

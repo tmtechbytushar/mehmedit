@@ -1,0 +1,41 @@
+<IfModule mod_rewrite.c>
+    <IfModule mod_negotiation.c>
+        Options -MultiViews -Indexes
+    </IfModule>
+
+    RewriteEngine On
+
+    # One address for the site: www goes to the bare domain
+    RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]
+    RewriteRule ^ https://%1%{REQUEST_URI} [L,R=301]
+
+    # /index.php/services is a second address of /services
+    RewriteCond %{THE_REQUEST} \s/+index\.php[/?\s] [NC]
+    RewriteRule ^index\.php(?:/(.*))?$ /$1 [L,R=301]
+
+    # Handle Authorization Header
+    RewriteCond %{HTTP:Authorization} .
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+    # Handle X-XSRF-Token Header
+    RewriteCond %{HTTP:x-xsrf-token} .
+    RewriteRule .* - [E=HTTP_X_XSRF_TOKEN:%{HTTP:X-XSRF-Token}]
+
+    # Redirect Trailing Slashes If Not A Folder...
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{REQUEST_URI} (.+)/$
+    RewriteRule ^ %1 [L,R=301]
+
+    # Send Requests To Front Controller...
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^ index.php [L]
+</IfModule>
+
+# Built files carry a fingerprint in their address (the film has it as ?v=), so they never change
+<IfModule mod_headers.c>
+    SetEnvIf Request_URI "^/(public/)?(build/assets|film)/" FINGERPRINTED
+    Header set Cache-Control "public, max-age=31536000, immutable" env=FINGERPRINTED
+    Header unset X-Powered-By
+    Header always unset X-Powered-By
+</IfModule>

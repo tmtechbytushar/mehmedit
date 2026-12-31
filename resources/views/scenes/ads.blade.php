@@ -1,0 +1,15 @@
+{{-- One ad is made, runs on Facebook and Google, then the better version gets the budget. --}}
+<g class="lift rise"><rect x="30" y="34" width="204" height="316" rx="10" class="f-bg"/></g>
+<rect x="42" y="46" width="180" height="172" rx="5" class="f-bottle wipe d1"/><use href="#g-tee" x="70" y="62" width="124" height="138" class="c-warm pop d2"/>
+<g class="wipe d3"><text x="44" y="250" font-size="22" class="t-ink t-bold">{{ $s['tee'] }}</text></g><g class="wipe d4"><text x="44" y="278" font-size="21" class="t-accent t-bold">{{ $s['prices'][0] }}</text></g>
+<g class="pop d5"><rect x="42" y="292" width="180" height="44" rx="6" class="f-accent"/><text x="132" y="321" text-anchor="middle" font-size="20" class="t-on t-bold">{{ $s['buy'] }}</text></g>
+<path d="M234 118h54" pathLength="1" class="s-mint draw d6"/><path d="M234 225h344q14 0 14-14" pathLength="1" class="s-mint draw d7"/>
+<g class="lift rise d6"><rect x="288" y="16" width="192" height="196" rx="10" class="f-bg"/></g><g class="lift rise d7"><rect x="496" y="16" width="192" height="196" rx="10" class="f-bg"/></g>
+<g class="rise d6" translate="no"><text x="304" y="44" font-size="19" class="t-ink t-bold">Facebook</text></g><g class="rise d7" translate="no"><text x="512" y="44" font-size="19" class="t-ink t-bold">Google</text></g>
+<g class="pop d7"><circle cx="314" cy="68" r="10" class="f-bottle"/><text x="331" y="74" font-size="15" class="t-muted">{{ $s['sponsored'] }}</text><rect x="300" y="86" width="168" height="84" rx="4" class="f-bottle"/><use href="#g-tee" x="350" y="92" width="68" height="72" class="c-warm"/><text x="302" y="197" font-size="17" class="t-ink t-bold">{{ $s['tee'] }}</text></g>
+<g class="pop d8"><rect x="508" y="56" width="168" height="34" rx="17" class="f-panel"/><circle cx="524" cy="72" r="5" class="s-accent thin"/><path d="m528 76 4 4" class="s-accent thin"/><text x="539" y="79" font-size="16" class="t-ink">{{ $s['tee'] }}</text><text x="510" y="118" font-size="15" class="t-muted t-bold">{{ $s['sponsored'] }}</text><text x="510" y="143" font-size="18" class="t-accent t-bold">{{ $s['result'] }}</text><rect x="510" y="156" width="160" height="6" rx="3" class="f-line"/><rect x="510" y="169" width="150" height="6" rx="3" class="f-line"/><rect x="510" y="182" width="96" height="6" rx="3" class="f-line"/></g>
+<g class="lift rise d10"><rect x="288" y="238" width="400" height="130" rx="10" class="f-bg"/></g>
+@foreach ($s['versions'] as $i => [$version, $verdict])
+    <g class="rise d11"><text x="306" y="{{ 278 + $i * 56 }}" font-size="18" class="t-ink t-bold">{{ $version }}</text><rect x="404" y="{{ 264 + $i * 56 }}" width="134" height="16" rx="8" class="f-panel"/></g><rect x="404" y="{{ 264 + $i * 56 }}" width="{{ [42, 120][$i] }}" height="16" rx="8" class="{{ ['f-quiet', 'f-accent'][$i] }} wipe d12"/>
+    <g class="pop d{{ 13 + $i * 2 }}"><rect x="552" y="{{ 254 + $i * 56 }}" width="122" height="36" rx="18" class="{{ ['f-panel', 'f-accent'][$i] }}"/><text x="613" y="{{ 278 + $i * 56 }}" text-anchor="middle" font-size="17" class="{{ ['t-muted', 't-on t-bold'][$i] }}">{{ $verdict }}</text></g>
+@endforeach

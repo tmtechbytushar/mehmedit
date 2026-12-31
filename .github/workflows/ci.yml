@@ -1,0 +1,55 @@
+# Tests every change, builds the installable ZIP and installs it on Apache + MySQL like shared hosting does.
+# A tag such as v1.0.0 also publishes the ZIP under Releases.
+name: CI
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: '8.4', extensions: 'intl, pdo_sqlite, gd', coverage: none }
+      - run: composer install --no-interaction --no-progress --prefer-dist
+      - run: composer audit
+      - run: npm ci && npm run build
+      - run: cp .env.example .env && php artisan key:generate
+      - run: vendor/bin/pint --test
+      - run: php artisan test
+
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: '8.4', extensions: 'intl', coverage: none }
+      - run: composer install --no-dev --optimize-autoloader --no-interaction --no-progress --prefer-dist
+      - run: npm ci && npm run build
+      - name: Build the ZIP
+        run: |
+          rm -rf node_modules bootstrap/cache/*.php
+          test ! -e .env
+          zip -qr mehmedit-install.zip . -x '.git/*' '.github/*' 'tests/*' 'docs/*' phpunit.xml .editorconfig .gitattributes mehmedit-install.zip
+          ls -lh mehmedit-install.zip
+      - name: Install it on Apache and MySQL
+        run: bash .github/install/test.sh mehmedit-install.zip
+      - uses: actions/upload-artifact@v4
+        with: { name: mehmedit-install, path: mehmedit-install.zip, retention-days: 7 }
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [test, package]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: mehmedit-install }
+      - run: gh release create "$GITHUB_REF_NAME" mehmedit-install.zip --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
