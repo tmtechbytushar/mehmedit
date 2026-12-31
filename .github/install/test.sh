@@ -26,4 +26,10 @@ echo 'ok   installed'
 for page in / /en /services /services/seo /blog /blog/what-is-seo /contact /sitemap.xml /robots.txt /panel-ci/login /storage/posts/what-is-seo.jpg /film/bn/trust.mp4; do expect 200 "$page"; done
 for secret in /.env /.env.example /composer.json /storage/logs/laravel.log /database/seeders/DatabaseSeeder.php /vendor/autoload.php /install.php /.git/config; do expect "403|404" "$secret"; done
 expect 301 /public/services
+expect 301 /index.php/services
+for again in /public/services /services/ /index.php/services; do
+    end=$(curl -sL -o /dev/null -w '%{http_code} %{url_effective}' "$at$again")
+    [ "$end" = "200 $at/services" ] || { echo "FAIL $again ends at $end"; exit 1; }
+    echo "ok   $again -> /services"
+done
 grep -q "Sitemap: $at/sitemap.xml" <(curl -s "$at/robots.txt")
