@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Enums\OrderStatus;
+use App\Filament\Pages\HomePage;
 use App\Filament\Pages\SiteSettings;
 use App\Filament\Resources\Orders\Pages\ManageOrders;
 use App\Filament\Resources\Packages\Pages\ManagePackages;
@@ -16,7 +17,9 @@ use App\Models\Order;
 use App\Models\Package;
 use App\Models\Post;
 use App\Models\Service;
+use App\Models\Setting;
 use App\Models\User;
+use App\Support\HomeTexts;
 use Database\Seeders\PostSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -52,7 +55,7 @@ class AdminTest extends TestCase
     /** @return list<array{string}> */
     public static function pages(): array
     {
-        return [[''], ['/orders'], ['/inquiries'], ['/services'], ['/packages'], ['/projects'], ['/tools'], ['/posts'], ['/site-settings'], ['/profile']];
+        return [[''], ['/orders'], ['/inquiries'], ['/services'], ['/packages'], ['/projects'], ['/tools'], ['/posts'], ['/home-page'], ['/site-settings'], ['/profile']];
     }
 
     public function test_a_tool_card_only_accepts_https_links(): void
@@ -151,6 +154,55 @@ class AdminTest extends TestCase
         Livewire::test(SiteSettings::class)->fillForm(['whatsapp' => '8801700000000', 'email' => 'hello@example.com'])->call('save')->assertHasNoFormErrors();
 
         $this->get('/contact')->assertSee('wa.me/8801700000000');
+    }
+
+    public function test_the_words_of_the_home_page_are_changed_in_the_panel(): void
+    {
+        $this->seed();
+        $this->signIn();
+        $page = Livewire::test(HomePage::class)->assertFormSet(['bn.closing.heading' => __('site.closing.heading', [], 'bn')]);
+
+        $page->call('save')->assertHasNoFormErrors();
+        $this->assertSame(['bn' => [], 'en' => []], Setting::query()->findOrFail(HomeTexts::SETTING)->value);
+
+        $page->fillForm([
+            'bn.closing.heading' => "  নতুন <b>শিরোনাম</b>\n ",
+            'en.closing.heading' => 'A new closing',
+            'bn.hero.lines.bulk-sms' => 'নতুন এসএমএস লাইন',
+            'bn.about.principles.1.0' => 'নতুন নিয়ম',
+            'faq' => [['q' => ['bn' => 'নতুন প্রশ্ন?', 'en' => 'A new question?'], 'a' => ['bn' => 'নতুন উত্তর', 'en' => 'A new answer']]],
+        ])->call('save')->assertHasNoFormErrors();
+
+        $this->get('/')->assertOk()->assertSee('নতুন <b>শিরোনাম</b>')->assertSee('নতুন এসএমএস লাইন')->assertSee('নতুন নিয়ম')
+            ->assertSee('"name":"নতুন প্রশ্ন?"', false)->assertDontSee(HomeTexts::original('bn')['home_faq'][0]['q']);
+        $this->get('/en')->assertOk()->assertSee('A new closing')->assertSee('A new question?')->assertDontSee('নতুন এসএমএস লাইন');
+
+        // Empty fields bring the original words back
+        $page->fillForm(['bn.closing.heading' => '', 'faq' => []])->call('save')->assertHasNoFormErrors()
+            ->assertFormSet(['bn.closing.heading' => HomeTexts::original('bn')['closing']['heading']]);
+        $this->get('/')->assertSee(HomeTexts::original('bn')['closing']['heading'])->assertSee(HomeTexts::original('bn')['home_faq'][0]['q'])->assertSee('নতুন নিয়ম');
+    }
+
+    public function test_words_that_do_not_fit_the_home_page_are_refused(): void
+    {
+        $this->signIn();
+
+        Livewire::test(HomePage::class)->fillForm([
+            'bn.hero.lines.seo' => str_repeat('ক', 51),
+            'faq' => [['q' => ['bn' => 'প্রশ্ন?', 'en' => ''], 'a' => ['bn' => 'উত্তর', 'en' => 'Answer']]],
+        ])->call('save')->assertHasFormErrors(['bn.hero.lines.seo']);
+
+        $this->assertNull(Setting::query()->find(HomeTexts::SETTING));
+    }
+
+    public function test_every_text_in_the_panel_exists_in_both_languages(): void
+    {
+        foreach (HomeTexts::keys() as $key) {
+            $this->assertIsString(data_get(HomeTexts::original('bn'), $key), $key);
+            $this->assertIsString(data_get(HomeTexts::original('en'), $key), $key);
+        }
+
+        $this->assertSame(HomeTexts::keys(), array_values(array_unique(HomeTexts::keys())));
     }
 
     public function test_unsafe_links_are_refused(): void

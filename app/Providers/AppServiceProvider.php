@@ -9,6 +9,7 @@ use App\Models\Post;
 use App\Models\Project;
 use App\Models\Service;
 use App\Services\MehmedPay\MehmedPayClient;
+use App\Support\SiteTextLoader;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
@@ -16,6 +17,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Translation\FileLoader;
 use Illuminate\Validation\Rules\Password;
 
 class AppServiceProvider extends ServiceProvider
@@ -23,6 +25,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind('db.connector.mysql', PatientMySqlConnector::class);
+        $this->app->extend('translation.loader', fn (FileLoader $loader): FileLoader => new SiteTextLoader($this->app['files'], $loader->paths()));
         $this->app->singleton(MehmedPayClient::class, fn (): MehmedPayClient => new MehmedPayClient(
             config('services.mehmedpay.key'),
             (string) config('services.mehmedpay.base_url'),
